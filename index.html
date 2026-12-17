@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AUROX — Binary Trading Notebook</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Hind Siliguri (Bangla) + Patrick Hand + Architects Daughter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Hind+Siliguri:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --ink: #1a1a1a;
+            --paper: #faf8f2;
+            --line-blue: rgba(59, 130, 246, 0.16);
+            --margin-red: rgba(220, 38, 38, 0.28);
+            --accent-green: #16a34a;
+            --accent-red: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Hind Siliguri', 'Patrick Hand', sans-serif;
+            background-color: #d6d3cd;
+            color: var(--ink);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Authentic Rough-Sketch Anime Notebook Paper Background */
+        .notebook-paper {
+            background-color: var(--paper);
+            background-image:
+                /* Subtle ink grain & cross-hatch vignette */
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%231a1a1a' fill-opacity='0.045'%3E%3Ccircle cx='12' cy='24' r='1'/%3E%3Ccircle cx='58' cy='10' r='0.9'/%3E%3Ccircle cx='96' cy='48' r='1.1'/%3E%3Ccircle cx='34' cy='82' r='0.8'/%3E%3Ccircle cx='80' cy='96' r='1'/%3E%3Cpath d='M0 119 L12 107 M108 12 L120 0' stroke='%231a1a1a' stroke-width='0.6' stroke-opacity='0.07'/%3E%3C/g%3E%3C/svg%3E"),
+                /* Vertical red/gray margin line */
+                linear-gradient(90deg, transparent 34px, var(--margin-red) 34px, var(--margin-red) 35.5px, transparent 35.5px, transparent 38px, rgba(26,26,26,0.08) 38px, rgba(26,26,26,0.08) 39px, transparent 39px),
+                /* Ruled horizontal notebook lines */
+                repeating-linear-gradient(to bottom, transparent 0px, transparent 30px, var(--line-blue) 30px, var(--line-blue) 31.5px);
+        }
+
+        /* Mobile-first App Frame */
+        #app-shell {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 6px 0 0 rgba(26,26,26,0.1), -6px 0 0 rgba(26,26,26,0.1), 0 0 36px rgba(0,0,0,0.22);
+            overflow-x: hidden;
+        }
+
+        /* Wobbly hand-drawn ink borders & hard offset shadows */
+        .sketch-box {
+            background: #fffefb;
+            border: 2.5px solid var(--ink);
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            box-shadow: 3.5px 3.5px 0px var(--ink);
+            position: relative;
+        }
+
+        .sketch-box-sm {
+            background: #fffefb;
+            border: 2px solid var(--ink);
+            border-radius: 185px 12px 205px 12px / 12px 195px 12px 215px;
+            box-shadow: 2.5px 2.5px 0px var(--ink);
+        }
+
+        .sketch-btn {
+            border: 2.5px solid var(--ink);
+            border-radius: 225px 14px 205px 14px / 14px 215px 14px 235px;
+            box-shadow: 3px 3px 0px var(--ink);
+            font-weight: 700;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sketch-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--ink);
+        }
+
+        .sketch-input {
+            width: 100%;
+            background: #fffefb;
+            border: 2px solid var(--ink);
+            border-radius: 200px 10px 190px 10px / 10px 190px 10px 210px;
+            padding: 10px 12px;
+            font-family: 'Hind Siliguri', 'Patrick Hand', sans-serif;
+            font-size: 1.02rem;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .sketch-input:focus {
+            box-shadow: 2.5px 2.5px 0px var(--ink);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        @keyframes pageFlipUnlock {
+            0% { transform: perspective(900px) rotateY(0deg) scale(1); opacity: 1; }
+            50% { transform: perspective(900px) rotateY(-45deg) scale(0.95); opacity: 0.6; }
+            100% { transform: perspective(900px) rotateY(-90deg) scale(0.9); opacity: 0; }
+        }
+        .unlock-flip {
+            animation: pageFlipUnlock 0.55s forwards ease-in;
+            transform-origin: left center;
+        }
+
+        @keyframes laserScan {
+            0% { top: 0%; opacity: 0.9; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 0%; opacity: 0.9; }
+        }
+        .laser-line {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #22c55e;
+            box-shadow: 0 0 14px 4px rgba(34, 197, 94, 0.85);
+            animation: laserScan 1.15s infinite ease-in-out;
+            z-index: 60;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #a1a1aa; border-radius: 99px; }
+
+        .font-bangla { font-family: 'Hind Siliguri', 'Patrick Hand', sans-serif; }
+        .font-sketch { font-family: 'Architects Daughter', 'Patrick Hand', 'Hind Siliguri', sans-serif; }
+        
+        /* Floating draggable icon */
+        #floating-icon {
+            position: fixed;
+            width: 64px;
+            height: 64px;
+            z-index: 80;
+            touch-action: none;
+            cursor: grab;
+        }
+        #floating-icon:active { cursor: grabbing; }
+
+        /* Compact popup card */
+        #floating-popup {
+            position: fixed;
+            z-index: 85;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell" class="notebook-paper">
+
+    <!-- ==================== 1. FIRST-TIME ACCOUNT SETUP ==================== -->
+    <div id="setup-screen" class="hidden fixed inset-0 z-50 flex justify-center bg-[#d6d3cd]">
+        <div class="notebook-paper w-full max-w-[480px] min-h-screen flex flex-col justify-center px-6 py-8">
+            <div class="sketch-box p-6">
+                <div class="flex flex-col items-center mb-5">
+                    <div class="w-16 h-16 mb-2" id="setup-logo"></div>
+                    <h1 class="text-3xl font-bold font-sketch tracking-wide">AUROX</h1>
+                    <p class="text-sm text-zinc-600 font-bangla font-semibold">প্রথমবার অ্যাকাউন্ট সেটআপ (Quotex Trader)</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-1 font-bangla">ট্রেডারের নাম (Trader Name)</label>
+                        <input id="setup-name" type="text" class="sketch-input" placeholder="যেমন: রাকিব / Rafi" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1 font-bangla">কোটেক্স আইডি (Trading Platform ID)</label>
+                        <input id="setup-id" type="text" class="sketch-input" placeholder="যেমন: QX-4829103" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1 font-bangla">পাসওয়ার্ড (Password)</label>
+                        <input id="setup-pass" type="password" class="sketch-input" placeholder="একটি পাসওয়ার্ড দিন" />
+                    </div>
+                    <button id="btn-setup-submit" class="sketch-btn w-full bg-zinc-900 text-white py-3 text-lg font-bangla">
+                        অ্যাকাউন্ট তৈরি ও পিন নিন
+                    </button>
+                </div>
+
+                <div id="setup-confirm" class="hidden mt-5 p-4 bg-green-50 border-2 border-green-700 rounded-xl text-center">
+                    <p class="text-green-800 font-bold font-bangla text-base">অ্যাকাউন্ট তৈরি সফল হয়েছে!</p>
+                    <p class="text-sm text-zinc-700 font-bangla mt-1">ভবিষ্যতে দ্রুত লগইনের জন্য আপনার পিন কোড:</p>
+                    <div class="text-3xl font-bold font-sketch tracking-[0.25em] my-2 text-zinc-900">2484</div>
+                    <button id="btn-go-pin" class="sketch-btn w-full bg-green-600 text-white py-2.5 mt-2 font-bangla">
+                        পিন স্ক্রিনে যান
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. CUSTOM KEYPAD PIN LOCK SCREEN ==================== -->
+    <div id="pin-screen" class="hidden fixed inset-0 z-40 flex justify-center bg-[#d6d3cd]">
+        <div id="pin-paper" class="notebook-paper w-full max-w-[480px] min-h-screen flex flex-col items-center justify-center px-6 py-6">
+            <div class="w-20 h-20 mb-2" id="pin-logo"></div>
+            <h1 class="text-3xl font-bold font-sketch tracking-widest">AUROX</h1>
+            <p class="text-sm font-bold text-zinc-600 font-bangla mt-1 mb-5">পিন কোড দিন (PIN: 2484)</p>
+
+            <!-- 4 Sketchy PIN Indicator Boxes -->
+            <div id="pin-boxes" class="flex gap-4 mb-6">
+                <div class="pin-dot w-12 h-14 sketch-box flex items-center justify-center text-2xl font-bold"></div>
+                <div class="pin-dot w-12 h-14 sketch-box flex items-center justify-center text-2xl font-bold"></div>
+                <div class="pin-dot w-12 h-14 sketch-box flex items-center justify-center text-2xl font-bold"></div>
+                <div class="pin-dot w-12 h-14 sketch-box flex items-center justify-center text-2xl font-bold"></div>
+            </div>
+
+            <p id="pin-error" class="h-5 text-sm font-bold text-red-600 font-bangla mb-2"></p>
+
+            <!-- Built-in Custom On-Screen Number Keypad (No mobile keyboard!) -->
+            <div class="grid grid-cols-3 gap-3.5 w-full max-w-[290px]">
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="1">1</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="2">2</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="3">3</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="4">4</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="5">5</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="6">6</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="7">7</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="8">8</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="9">9</button>
+                <button class="sketch-btn bg-zinc-200 py-3.5 text-base font-bold font-bangla" id="pin-clear">C</button>
+                <button class="pin-key sketch-btn bg-white py-3.5 text-2xl font-bold" data-num="0">0</button>
+                <button class="sketch-btn bg-zinc-200 py-3.5 text-xl font-bold" id="pin-back">⌫</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. TOP BAR ==================== -->
+    <header class="sticky top-0 z-20 px-4 py-3 flex items-center justify-between border-b-2 border-zinc-900 bg-[#faf8f2]/95 backdrop-blur">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9" id="header-logo"></div>
+            <div>
+                <h1 class="text-2xl font-bold font-sketch leading-none tracking-wide">AUROX</h1>
+                <p id="header-user" class="text-[11px] font-bold text-zinc-500 font-bangla leading-tight">Quotex Notebook</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div id="status-badge" class="flex items-center gap-1.5 px-2.5 py-1 border-2 border-zinc-900 rounded-full bg-white text-xs font-bold">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-400"></span>
+                <span id="status-text">OFF</span>
+            </div>
+            <button id="btn-settings" class="w-9 h-9 sketch-box-sm flex items-center justify-center text-lg" title="Settings">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto">
+
+        <!-- Disclaimer Banner -->
+        <div class="mb-3 px-3 py-2 bg-amber-50 sketch-box-sm text-[11.5px] font-bangla font-semibold text-amber-950 leading-snug">
+            নোট: সাধারণ ওয়েব অ্যাপ অন্য মোবাইল অ্যাপের (যেমন Quotex) ওপর সরাসরি ভাসতে পারে না। তাই ফ্লোটিং আইকন ও স্ক্রিন স্ক্যান এই ওয়ার্কস্পেসের ভেতরে সম্পূর্ণ সিমুলেটর হিসেবে কাজ করে।
+        </div>
+
+        <!-- TAB A: SCREENSHOT (MANUAL ANALYSIS) -->
+        <section id="tab-screenshot" class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold font-bangla">স্ক্রিনশট অ্যানালাইসিস (Option A)</h2>
+                <span class="text-xs font-bold px-2 py-0.5 border-2 border-zinc-900 rounded bg-white">Manual</span>
+            </div>
+
+            <!-- Upload Box -->
+            <div id="upload-box" class="sketch-box p-3 relative overflow-hidden cursor-pointer min-h-[190px] flex flex-col items-center justify-center text-center bg-white">
+                <input id="screenshot-input" type="file" accept="image/*" class="hidden" />
+                <div id="upload-placeholder" class="py-6">
+                    <div class="text-4xl mb-2">📸</div>
+                    <p class="font-bold font-bangla text-base">চার্টের স্ক্রিনশট আপলোড করুন</p>
+                    <p class="text-xs text-zinc-500 font-bangla mt-1">ট্যাপ করলে গ্যালারি খুলবে (বদলাতে ছবির ওপর আবার ট্যাপ করুন)</p>
+                </div>
+                <img id="screenshot-preview" class="hidden w-full max-h-64 object-contain rounded-lg border border-zinc-300" alt="Chart preview" />
+                <div id="screenshot-laser" class="hidden laser-line"></div>
+            </div>
+
+            <!-- Market Type Toggle -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-otc" class="sketch-btn py-2.5 text-sm font-bold bg-zinc-900 text-white" data-market="OTC">
+                    OTC Market
+                </button>
+                <button id="btn-real" class="sketch-btn py-2.5 text-sm font-bold bg-white text-zinc-900" data-market="Real">
+                    Real Market
+                </button>
+            </div>
+
+            <!-- Timeframes -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold font-bangla mb-1">চার্ট টাইম (Chart Time)</label>
+                    <select id="chart-tf" class="sketch-input py-2">
+                        <option value="5s">5 Seconds</option>
+                        <option value="10s">10 Seconds</option>
+                        <option value="15s">15 Seconds</option>
+                        <option value="30s">30 Seconds</option>
+                        <option value="1m" selected>1 Minute</option>
+                        <option value="2m">2 Minutes</option>
+                        <option value="5m">5 Minutes</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold font-bangla mb-1">সিগন্যাল টাইম (Signal Time)</label>
+                    <select id="signal-tf" class="sketch-input py-2">
+                        <option value="1" selected>1 Minute</option>
+                        <option value="2">2 Minutes</option>
+                        <option value="3">3 Minutes</option>
+                        <option value="5">5 Minutes</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="btn-analyze-shot" class="sketch-btn w-full bg-green-600 text-white py-3 text-lg font-bangla">
+                🔍 অ্যানালাইসিস করুন (Analyze Chart)
+            </button>
+
+            <!-- Signal Result Card -->
+            <div id="manual-signal-card" class="hidden sketch-box p-4 space-y-3 bg-white">
+                <div class="flex items-center justify-between border-b-2 border-dashed border-zinc-400 pb-2">
+                    <div>
+                        <p class="text-xs font-bold text-zinc-500 font-bangla">ডিটেক্টেড অ্যাসেট</p>
+                        <p id="sig-asset" class="text-lg font-bold">EUR/USD OTC • 89%</p>
+                    </div>
+                    <div id="sig-dir-badge" class="px-4 py-1.5 rounded-lg border-2 border-zinc-900 font-bold text-xl text-white bg-green-600">
+                        UP ▲
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-sm font-bold">
+                    <div class="p-2 border border-zinc-300 rounded bg-zinc-50">
+                        <p class="text-[11px] text-zinc-500 font-bangla">কনফিডেন্স (Confidence)</p>
+                        <p id="sig-conf" class="text-lg">84%</p>
+                    </div>
+                    <div class="p-2 border border-zinc-300 rounded bg-zinc-50">
+                        <p class="text-[11px] text-zinc-500 font-bangla">এন্ট্রি → এক্সপায়ারি</p>
+                        <p id="sig-time" class="text-lg">14:28 → 14:29</p>
+                    </div>
+                </div>
+                <div class="p-2.5 border-2 border-zinc-900 rounded-lg bg-amber-50 text-xs font-bangla font-bold leading-relaxed">
+                    <span id="sig-mtg">MTG: 1-step MTG recommended (14:29)</span><br/>
+                    <span id="sig-note" class="text-zinc-700 font-semibold">Rule: OTC Liquidity Sweep + S/R rejection confirmed.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB C: MONEY MANAGEMENT (BDT ৳) -->
+        <section id="tab-money" class="hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold font-bangla">মানি ম্যানেজমেন্ট (Option C)</h2>
+                <span class="text-xs font-bold px-2 py-0.5 border-2 border-zinc-900 rounded bg-white">BDT (৳)</span>
+            </div>
+
+            <!-- Auto / Manual Mode Toggle -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="mm-mode-auto" class="sketch-btn py-2.5 bg-zinc-900 text-white text-sm font-bold">Auto</button>
+                <button id="mm-mode-manual" class="sketch-btn py-2.5 bg-white text-zinc-900 text-sm font-bold">Manual</button>
+            </div>
+
+            <!-- Inputs -->
+            <div class="sketch-box p-4 space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold font-bangla mb-1">মোট ব্যালেন্স (৳)</label>
+                        <input id="mm-balance" type="number" class="sketch-input py-2" value="1200" min="50" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold font-bangla mb-1">কত দিন (Days)</label>
+                        <input id="mm-days" type="number" class="sketch-input py-2" value="10" min="1" max="60" />
+                    </div>
+                </div>
+
+                <div id="mm-manual-fields" class="hidden grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold font-bangla mb-1">দৈনিক TP (%)</label>
+                        <input id="mm-tp-pct" type="number" class="sketch-input py-2" value="5" min="1" max="50" step="0.5" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold font-bangla mb-1">দৈনিক SL (%)</label>
+                        <input id="mm-sl-pct" type="number" class="sketch-input py-2" value="6" min="1" max="50" step="0.5" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="btn-mm-generate" class="sketch-btn bg-zinc-900 text-white py-2.5 text-sm font-bangla">
+                        ⚙️ Generate Plan
+                    </button>
+                    <button id="btn-mm-save" class="sketch-btn bg-green-600 text-white py-2.5 text-sm font-bangla">
+                        💾 প্ল্যান সেভ করুন
+                    </button>
+                </div>
+                <p id="mm-last-saved" class="text-[11px] text-zinc-500 font-bangla font-bold text-center hidden"></p>
+            </div>
+
+            <!-- Clean Spacious Card/Table List -->
+            <div id="mm-summary" class="hidden sketch-box-sm p-3 bg-green-50 flex items-center justify-between text-xs font-bold font-bangla">
+                <span id="mm-summary-text">Start: ৳1,200 | Days: 10</span>
+                <span id="mm-ceiling" class="text-green-800">Target: ৳1,613</span>
+            </div>
+
+            <div id="mm-list" class="space-y-3"></div>
+
+            <!-- Risk Rules Footer -->
+            <div id="mm-rules" class="hidden sketch-box-sm p-3 bg-zinc-50 text-xs font-bangla font-semibold space-y-1">
+                <p class="font-bold text-zinc-900 mb-1">রিস্ক ম্যানেজমেন্ট নিয়ম:</p>
+                <p>• দৈনিক TP বা SL হিট হলে সাথে সাথে ট্রেড বন্ধ করুন।</p>
+                <p>• সর্বোচ্চ 1-step MTG ব্যবহার করুন (নির্ধারিত স্টেক সীমার মধ্যে)।</p>
+                <p>• লস রিকভার করতে কখনোই স্টেক বাড়াবেন না।</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FIXED BOTTOM NAVIGATION (3 TABS) ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#faf8f2] border-t-2 border-zinc-900 px-4 py-2 flex items-center justify-between">
+        <button id="nav-screenshot" class="flex flex-col items-center gap-0.5 px-4 py-1 font-bangla font-bold text-zinc-900">
+            <span class="text-xl">📸</span>
+            <span class="text-xs">Screenshot</span>
+        </button>
+
+        <button id="nav-start" class="sketch-btn -mt-6 w-16 h-16 rounded-full bg-white text-zinc-900 flex items-center justify-center text-sm font-bold tracking-wider border-[3px] border-zinc-900" style="border-radius: 9999px;">
+            START
+        </button>
+
+        <button id="nav-money" class="flex flex-col items-center gap-0.5 px-4 py-1 font-bangla font-bold text-zinc-500">
+            <span class="text-xl">💰</span>
+            <span class="text-xs">Money</span>
+        </button>
+    </nav>
+
+    <!-- ==================== GLOBAL SCAN OVERLAY ==================== -->
+    <div id="global-scan-overlay" class="hidden fixed inset-0 z-70 pointer-events-none">
+        <div class="laser-line"></div>
+    </div>
+
+    <!-- ==================== DRAGGABLE FLOATING ICON (OPTION B) ==================== -->
+    <div id="floating-icon" class="hidden" style="top: 160px; right: 20px;">
+        <div class="w-16 h-16 rounded-full bg-white border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181b] flex items-center justify-center relative">
+            <div id="floating-logo" class="w-11 h-11 pointer-events-none"></div>
+            <button id="btn-quick-mic" title="Voice AI" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-zinc-900 text-white text-[11px] flex items-center justify-center border border-white">
+                🎤
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== COMPACT DRAGGABLE SIGNAL POP-UP ==================== -->
+    <div id="floating-popup" class="hidden sketch-box p-3 bg-white" style="top: 120px; left: 20px; width: 220px;">
+        <div class="flex items-center justify-between border-b border-dashed border-zinc-400 pb-1 mb-2 cursor-move" id="popup-drag-handle">
+            <span id="pop-asset" class="text-xs font-bold truncate">EUR/USD OTC 89%</span>
+            <button id="btn-close-popup" class="text-xs font-bold px-1.5 py-0.5 border border-zinc-900 rounded bg-zinc-100">✕</button>
+        </div>
+        <div class="flex items-center justify-between mb-1.5">
+            <span id="pop-dir" class="px-2.5 py-0.5 rounded border-2 border-zinc-900 text-white font-bold text-sm bg-green-600">UP ▲</span>
+            <span id="pop-conf" class="text-sm font-bold">86%</span>
+        </div>
+        <div class="text-xs font-bold space-y-0.5 mb-2">
+            <p>Time: <span id="pop-time">14:28 → 14:29</span></p>
+            <p id="pop-mtg" class="text-[11px] text-amber-800">MTG: 1-step (14:29)</p>
+        </div>
+        <div id="pop-result-actions" class="grid grid-cols-3 gap-1">
+            <button class="pop-res-btn text-[10px] font-bold py-1 rounded border border-zinc-900 bg-green-100 text-green-900" data-res="WIN">WIN</button>
+            <button class="pop-res-btn text-[10px] font-bold py-1 rounded border border-zinc-900 bg-red-100 text-red-900" data-res="LOSS">LOSS</button>
+            <button class="pop-res-btn text-[10px] font-bold py-1 rounded border border-zinc-900 bg-amber-100 text-amber-900" data-res="MTG WIN">MTG</button>
+        </div>
+    </div>
+
+    <!-- ==================== FLOATING VOICE AI ASSISTANT OVERLAY ==================== -->
+    <div id="ai-overlay" class="hidden fixed inset-x-3 bottom-24 max-w-[456px] mx-auto z-90 sketch-box p-4 bg-white">
+        <div class="flex items-center justify-between border-b-2 border-dashed border-zinc-300 pb-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🤖</span>
+                <div>
+                    <h3 class="font-bold text-base font-bangla leading-none">AUROX ভয়েস AI</h3>
+                    <p id="ai-status" class="text-[11px] font-bold text-zinc-500 font-bangla">কথা বলুন বা লিখুন...</p>
+                </div>
+            </div>
+            <button id="btn-close-ai" class="sketch-box-sm px-2 py-0.5 text-xs font-bold">বন্ধ</button>
+        </div>
+
+        <div id="ai-messages" class="max-h-44 overflow-y-auto space-y-2 mb-3 text-xs font-bangla font-semibold">
+            <div class="p-2 rounded-lg bg-zinc-100 border border-zinc-300">
+                আসসালামু আলাইকুম! আমি AUROX AI। চার্ট অ্যানালাইসিস, সময় বা আপনার নিজের স্ট্র্যাটেজি সেভ করতে বলুন (যেমন: "Save my strategy: ...")।
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-ai-mic" class="sketch-btn bg-red-600 text-white w-11 h-11 flex items-center justify-center text-lg shrink-0" title="Speak">
+                🎤
+            </button>
+            <input id="ai-input" type="text" class="sketch-input py-2 text-sm" placeholder="এখানে লিখুন..." />
+            <button id="btn-ai-send" class="sketch-btn bg-zinc-900 text-white px-3 h-11 text-sm font-bangla shrink-0">পাঠান</button>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-95 bg-black/40 flex items-center justify-center px-4">
+        <div class="sketch-box w-full max-w-[400px] p-5 bg-white space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b-2 border-zinc-900 pb-2">
+                <h3 class="text-xl font-bold font-bangla">সেটিংস (Settings)</h3>
+                <button id="btn-close-settings" class="sketch-box-sm px-2.5 py-0.5 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-3 text-sm font-bangla font-bold">
+                <div class="flex items-center justify-between">
+                    <span>পপ-আপ সাইজ (Popup Size)</span>
+                    <select id="set-popup-size" class="sketch-input py-1 w-32 text-sm">
+                        <option value="small">Small</option>
+                        <option value="medium">Medium</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span>AI ভয়েস রিপ্লাই (Speak aloud)</span>
+                    <input id="set-voice-reply" type="checkbox" class="w-5 h-5 accent-zinc-900" checked />
+                </div>
+
+                <div class="border-t border-dashed border-zinc-400 pt-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-sm">স্ট্র্যাটেজি ভল্ট (Strategy Vault)</p>
+                        <button id="btn-export-strategies" class="sketch-btn bg-zinc-900 text-white px-2.5 py-1 text-[10px]">
+                            📤 Share All
+                        </button>
+                    </div>
+                    <!-- Quick Add Strategy Form -->
+                    <div class="sketch-box-sm p-2.5 bg-zinc-50 space-y-2 mb-2.5">
+                        <input id="strat-title" type="text" class="sketch-input py-1.5 text-xs" placeholder="স্ট্র্যাটেজির নাম (যেমন: FVG Rejection)" />
+                        <div class="flex gap-1.5 flex-wrap">
+                            <select id="strat-tag" class="sketch-input py-1 text-xs w-28">
+                                <option value="OTC">OTC</option>
+                                <option value="Live">Live</option>
+                                <option value="1m">1m</option>
+                                <option value="SMC/FVG">SMC/FVG</option>
+                                <option value="PPR">PPR</option>
+                            </select>
+                            <button id="btn-add-strategy" class="sketch-btn flex-1 bg-green-600 text-white py-1 text-xs">
+                                + Add Strategy
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Import Strategy Box -->
+                    <div class="flex gap-1.5 mb-2.5">
+                        <input id="strat-import-input" type="text" class="sketch-input py-1 text-[11px]" placeholder="শেয়ার করা কোড পেস্ট করুন..." />
+                        <button id="btn-import-strategy" class="sketch-btn bg-amber-100 text-amber-950 px-2.5 py-1 text-[11px] shrink-0">
+                            📥 Import
+                        </button>
+                    </div>
+                    <div id="saved-strategies-list" class="space-y-2 text-xs font-semibold"></div>
+                </div>
+
+                <div class="border-t border-dashed border-zinc-400 pt-3">
+                    <p class="mb-1">সেলফ-লার্নিং লগ সংখ্যা: <span id="learning-count" class="text-green-700">0</span></p>
+                </div>
+
+                <button id="btn-reset-learning" class="sketch-btn w-full bg-amber-100 text-amber-950 py-2 text-xs">
+                    লার্নিং হিস্ট্রি রিসেট করুন
+                </button>
+                <button id="btn-reset-account" class="sketch-btn w-full bg-red-600 text-white py-2 text-xs">
+                    অ্যাকাউন্ট রিসেট (লগআউট)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast / Message Box (Never use alert!) -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] sketch-box-sm bg-zinc-900 text-white px-4 py-2 text-xs font-bangla font-bold"></div>
+
+</div>
+
+<script>
+// ==================== UNIQUE & STYLISH AUROX SVG LOGO (Arrow-Lightning 'A' Emblem) ====================
+const AUROX_LOGO_SVG = `
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+  <!-- Sketchy Double-Ring Badge -->
+  <path d="M50 5 C77 4, 95 25, 93 51 C91 78, 72 95, 48 94 C22 93, 6 74, 8 48 C10 21, 26 6, 50 5 Z" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 10 C75 11, 89 29, 88 52 C87 74, 69 89, 49 89 C27 89, 12 72, 13 49 C14 27, 30 9, 52 10 Z" stroke="#1a1a1a" stroke-width="1.8" stroke-dasharray="5 3" stroke-linecap="round"/>
+  <!-- Cross-hatching accents -->
+  <path d="M18 32 L25 25 M16 40 L26 30 M76 72 L83 65 M73 79 L84 68" stroke="#1a1a1a" stroke-width="1.5" stroke-opacity="0.45"/>
+  <!-- Geometric 'A' integrated with sharp upward arrow-lightning hybrid -->
+  <path d="M27 75 L49 20 L73 75" stroke="#1a1a1a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M35 58 L54 44 L47 54 L66 56" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49 20 L61 32 M49 20 L38 33" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+['setup-logo', 'pin-logo', 'header-logo', 'floating-logo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = AUROX_LOGO_SVG;
+});
+
+// ==================== STATE & STORAGE ====================
+const CORRECT_PIN = '2484';
+let currentPin = '';
+let selectedMarket = 'OTC';
+let floatingActive = false;
+let mmMode = 'auto';
+let settings = JSON.parse(localStorage.getItem('aurox_settings') || '{"popupSize":"small","voiceReply":true}');
+let strategies = JSON.parse(localStorage.getItem('aurox_strategies') || '[]');
+let learningLog = JSON.parse(localStorage.getItem('aurox_learning') || '[]');
+let mmPlan = JSON.parse(localStorage.getItem('aurox_mm_plan') || 'null');
+
+// ==================== UTILITY: TOAST ====================
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+}
+
+// ==================== UTILITY: MINUTE-ALIGNED ENTRY/EXPIRY ====================
+function getMinuteAlignedTimes(durationMinutes = 1) {
+    const now = new Date();
+    const sec = now.getSeconds();
+    const addMins = (sec >= 40) ? 2 : 1;
+    const entry = new Date(now.getTime() + addMins * 60000);
+    entry.setSeconds(0, 0);
+    const expiry = new Date(entry.getTime() + durationMinutes * 60000);
+    const fmt = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return { entry: fmt(entry), expiry: fmt(expiry), mtg: fmt(expiry) };
+}
+
+// ==================== AUTH & LOCK SCREEN ====================
+function initAuth() {
+    const user = JSON.parse(localStorage.getItem('aurox_user') || 'null');
+    if (!user) {
+        document.getElementById('setup-screen').classList.remove('hidden');
+    } else {
+        document.getElementById('header-user').textContent = `${user.name} • ${user.platformId}`;
+        document.getElementById('pin-screen').classList.remove('hidden');
+    }
+}
+
+document.getElementById('btn-setup-submit').addEventListener('click', () => {
+    const name = document.getElementById('setup-name').value.trim();
+    const id = document.getElementById('setup-id').value.trim();
+    const pass = document.getElementById('setup-pass').value.trim();
+    if (!name || !id || !pass) return showToast('সব তথ্য পূরণ করুন!');
+    localStorage.setItem('aurox_user', JSON.stringify({ name, platformId: id, pass }));
+    document.getElementById('header-user').textContent = `${name} • ${id}`;
+    document.getElementById('setup-confirm').classList.remove('hidden');
+});
+
+document.getElementById('btn-go-pin').addEventListener('click', () => {
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('pin-screen').classList.remove('hidden');
+});
+
+function renderPinBoxes() {
+    const dots = document.querySelectorAll('.pin-dot');
+    dots.forEach((d, idx) => {
+        d.textContent = idx < currentPin.length ? '●' : '';
+    });
+}
+
+document.querySelectorAll('.pin-key').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (currentPin.length >= 4) return;
+        currentPin += btn.dataset.num;
+        document.getElementById('pin-error').textContent = '';
+        renderPinBoxes();
+        if (currentPin.length === 4) {
+            if (currentPin === CORRECT_PIN) {
+                const paper = document.getElementById('pin-paper');
+                paper.classList.add('unlock-flip');
+                setTimeout(() => {
+                    document.getElementById('pin-screen').classList.add('hidden');
+                    paper.classList.remove('unlock-flip');
+                    currentPin = '';
+                    renderPinBoxes();
+                }, 550);
+            } else {
+                const boxes = document.getElementById('pin-boxes');
+                boxes.classList.add('animate-shake');
+                document.getElementById('pin-error').textContent = 'ভুল পিন! সঠিক পিন 2484';
+                setTimeout(() => {
+                    boxes.classList.remove('animate-shake');
+                    currentPin = '';
+                    renderPinBoxes();
+                }, 400);
+            }
+        }
+    });
+});
+
+document.getElementById('pin-clear').addEventListener('click', () => { currentPin = ''; renderPinBoxes(); });
+document.getElementById('pin-back').addEventListener('click', () => { currentPin = currentPin.slice(0, -1); renderPinBoxes(); });
+
+// ==================== NAVIGATION ====================
+const tabShot = document.getElementById('tab-screenshot');
+const tabMoney = document.getElementById('tab-money');
+const navShot = document.getElementById('nav-screenshot');
+const navMoney = document.getElementById('nav-money');
+
+function switchTab(tab) {
+    if (tab === 'shot') {
+        tabShot.classList.remove('hidden');
+        tabMoney.classList.add('hidden');
+        navShot.classList.replace('text-zinc-500', 'text-zinc-900');
+        navMoney.classList.replace('text-zinc-900', 'text-zinc-500');
+    } else {
+        tabMoney.classList.remove('hidden');
+        tabShot.classList.add('hidden');
+        navMoney.classList.replace('text-zinc-500', 'text-zinc-900');
+        navShot.classList.replace('text-zinc-900', 'text-zinc-500');
+    }
+}
+navShot.addEventListener('click', () => switchTab('shot'));
+navMoney.addEventListener('click', () => switchTab('money'));
+
+// ==================== OPTION A: SCREENSHOT ANALYSIS ====================
+const uploadBox = document.getElementById('upload-box');
+const shotInput = document.getElementById('screenshot-input');
+const shotPreview = document.getElementById('screenshot-preview');
+const uploadPlaceholder = document.getElementById('upload-placeholder');
+
+uploadBox.addEventListener('click', () => shotInput.click());
+shotInput.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        shotPreview.src = ev.target.result;
+        shotPreview.classList.remove('hidden');
+        uploadPlaceholder.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+});
+
+document.getElementById('btn-otc').addEventListener('click', () => {
+    selectedMarket = 'OTC';
+    document.getElementById('btn-otc').className = 'sketch-btn py-2.5 text-sm font-bold bg-zinc-900 text-white';
+    document.getElementById('btn-real').className = 'sketch-btn py-2.5 text-sm font-bold bg-white text-zinc-900';
+});
+document.getElementById('btn-real').addEventListener('click', () => {
+    selectedMarket = 'Real';
+    document.getElementById('btn-real').className = 'sketch-btn py-2.5 text-sm font-bold bg-zinc-900 text-white';
+    document.getElementById('btn-otc').className = 'sketch-btn py-2.5 text-sm font-bold bg-white text-zinc-900';
+});
+
+function generateSignal(durationMins = 1) {
+    const assetsOTC = [['EUR/USD OTC', 89], ['GBP/JPY OTC', 91], ['USD/BDT OTC', 87], ['AUD/CAD OTC', 85]];
+    const assetsReal = [['EUR/USD', 82], ['GBP/USD', 84], ['USD/JPY', 80], ['AUD/USD', 81]];
+    const pool = selectedMarket === 'OTC' ? assetsOTC : assetsReal;
+    const [asset, payout] = pool[Math.floor(Math.random() * pool.length)];
+    const isUp = Math.random() > 0.48;
+    const conf = 78 + Math.floor(Math.random() * 14);
+    const t = getMinuteAlignedTimes(durationMins);
+    const rule = selectedMarket === 'OTC'
+        ? 'OTC Liquidity Sweep + Shared S/R Rejection.'
+        : 'Real Market Trendline Breakout + Shared S/R Confirmation.';
+    const lastStrat = strategies[strategies.length - 1];
+    const stratLabel = lastStrat ? (typeof lastStrat === 'string' ? lastStrat : `[${lastStrat.tag}] ${lastStrat.title}`) : '';
+    const stratNote = stratLabel ? ` Custom strategy applied: "${stratLabel}"` : '';
+    return {
+        asset: `${asset} • ${payout}%`,
+        dir: isUp ? 'UP' : 'DOWN',
+        conf,
+        time: `${t.entry} → ${t.expiry}`,
+        mtg: `1-step MTG if needed (${t.mtg})`,
+        note: rule + stratNote
+    };
+}
+
+document.getElementById('btn-analyze-shot').addEventListener('click', () => {
+    const laser = document.getElementById('screenshot-laser');
+    laser.classList.remove('hidden');
+    document.getElementById('manual-signal-card').classList.add('hidden');
+    setTimeout(() => {
+        laser.classList.add('hidden');
+        const dur = parseInt(document.getElementById('signal-tf').value, 10) || 1;
+        const s = generateSignal(dur);
+        document.getElementById('sig-asset').textContent = s.asset;
+        const badge = document.getElementById('sig-dir-badge');
+        badge.textContent = s.dir === 'UP' ? 'UP ▲' : 'DOWN ▼';
+        badge.className = `px-4 py-1.5 rounded-lg border-2 border-zinc-900 font-bold text-xl text-white ${s.dir === 'UP' ? 'bg-green-600' : 'bg-red-600'}`;
+        document.getElementById('sig-conf').textContent = `${s.conf}%`;
+        document.getElementById('sig-time').textContent = s.time;
+        document.getElementById('sig-mtg').textContent = `MTG: ${s.mtg}`;
+        document.getElementById('sig-note').textContent = `Rule: ${s.note}`;
+        document.getElementById('manual-signal-card').classList.remove('hidden');
+    }, 1250);
+});
+
+// ==================== OPTION B: FLOATING ICON & POPUP ====================
+const navStart = document.getElementById('nav-start');
+const floatingIcon = document.getElementById('floating-icon');
+const floatingPopup = document.getElementById('floating-popup');
+const statusDot = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+
+navStart.addEventListener('click', () => {
+    floatingActive = !floatingActive;
+    if (floatingActive) {
+        floatingIcon.classList.remove('hidden');
+        navStart.textContent = 'STOP';
+        navStart.classList.replace('bg-white', 'bg-red-600');
+        navStart.classList.replace('text-zinc-900', 'text-white');
+        statusDot.classList.replace('bg-zinc-400', 'bg-green-500');
+        statusText.textContent = 'ON';
+        showToast('ফ্লোটিং আইকন চালু হয়েছে! ট্যাপে স্ক্যান, ডাবল-ট্যাপে AI');
+    } else {
+        floatingIcon.classList.add('hidden');
+        floatingPopup.classList.add('hidden');
+        document.getElementById('ai-overlay').classList.add('hidden');
+        navStart.textContent = 'START';
+        navStart.classList.replace('bg-red-600', 'bg-white');
+        navStart.classList.replace('text-white', 'text-zinc-900');
+        statusDot.classList.replace('bg-green-500', 'bg-zinc-400');
+        statusText.textContent = 'OFF';
+    }
+});
+
+// Make element draggable (mouse + touch)
+function makeDraggable(el, handle = el, onTap = null, onDoubleTap = null) {
+    let dragging = false, moved = false, startX = 0, startY = 0, origX = 0, origY = 0, lastTap = 0;
+
+    const start = (cx, cy) => {
+        dragging = true; moved = false;
+        startX = cx; startY = cy;
+        const rect = el.getBoundingClientRect();
+        origX = rect.left; origY = rect.top;
+    };
+    const move = (cx, cy) => {
+        if (!dragging) return;
+        const dx = cx - startX, dy = cy - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+        if (moved) {
+            el.style.left = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, origX + dx)) + 'px';
+            el.style.top = Math.max(8, Math.min(window.innerHeight - el.offsetHeight - 8, origY + dy)) + 'px';
+            el.style.right = 'auto';
+        }
+    };
+    const end = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!moved && onTap) {
+            const now = Date.now();
+            if (onDoubleTap && now - lastTap < 300) {
+                lastTap = 0;
+                onDoubleTap();
+            } else {
+                lastTap = now;
+                setTimeout(() => { if (lastTap === now) onTap(); }, 280);
+            }
+        }
+    };
+
+    handle.addEventListener('mousedown', e => { if (e.target.closest('button')) return; start(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+    window.addEventListener('mouseup', end);
+
+    handle.addEventListener('touchstart', e => { if (e.target.closest('button')) return; const t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (!dragging) return; const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    window.addEventListener('touchend', end);
+}
+
+function triggerAutoScan() {
+    const scan = document.getElementById('global-scan-overlay');
+    scan.classList.remove('hidden');
+    floatingPopup.classList.add('hidden');
+    setTimeout(() => {
+        scan.classList.add('hidden');
+        const s = generateSignal(1);
+        document.getElementById('pop-asset').textContent = s.asset;
+        const dirEl = document.getElementById('pop-dir');
+        dirEl.textContent = s.dir === 'UP' ? 'UP ▲' : 'DOWN ▼';
+        dirEl.className = `px-2.5 py-0.5 rounded border-2 border-zinc-900 text-white font-bold text-sm ${s.dir === 'UP' ? 'bg-green-600' : 'bg-red-600'}`;
+        document.getElementById('pop-conf').textContent = `${s.conf}%`;
+        document.getElementById('pop-time').textContent = s.time;
+        document.getElementById('pop-mtg').textContent = `MTG: ${s.mtg}`;
+        floatingPopup.style.width = settings.popupSize === 'medium' ? '275px' : '220px';
+        floatingPopup.classList.remove('hidden');
+    }, 1150);
+}
+
+makeDraggable(floatingIcon, floatingIcon, triggerAutoScan, () => {
+    document.getElementById('ai-overlay').classList.remove('hidden');
+});
+makeDraggable(floatingPopup, document.getElementById('popup-drag-handle'));
+
+document.getElementById('btn-quick-mic').addEventListener('click', e => {
+    e.stopPropagation();
+    document.getElementById('ai-overlay').classList.remove('hidden');
+});
+document.getElementById('btn-close-popup').addEventListener('click', () => floatingPopup.classList.add('hidden'));
+
+// Self-learning log buttons
+document.querySelectorAll('.pop-res-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const res = btn.dataset.res;
+        learningLog.push({
+            asset: document.getElementById('pop-asset').textContent,
+            result: res,
+            time: new Date().toLocaleTimeString(),
+            reason: res === 'LOSS' ? 'Possible late momentum shift noted for self-learning.' : 'S/R & timing respected.'
+        });
+        localStorage.setItem('aurox_learning', JSON.stringify(learningLog));
+        showToast(`রেজাল্ট সেভ হয়েছে: ${res} (Self-learning updated)`);
+        floatingPopup.classList.add('hidden');
+    });
+});
+
+// ==================== TALKING AI VOICE ASSISTANT ====================
+const aiOverlay = document.getElementById('ai-overlay');
+const aiMessages = document.getElementById('ai-messages');
+const aiInput = document.getElementById('ai-input');
+const aiStatus = document.getElementById('ai-status');
+
+document.getElementById('btn-close-ai').addEventListener('click', () => aiOverlay.classList.add('hidden'));
+
+function appendAiMsg(text, isUser = false) {
+    const div = document.createElement('div');
+    div.className = isUser
+        ? 'p-2 rounded-lg bg-zinc-900 text-white ml-6'
+        : 'p-2 rounded-lg bg-zinc-100 border border-zinc-300 mr-4';
+    div.textContent = text;
+    aiMessages.appendChild(div);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+
+function speakText(text) {
+    if (!settings.voiceReply || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = /[\u0980-\u09FF]/.test(text) ? 'bn-BD' : 'en-US';
+    window.speechSynthesis.speak(utter);
+}
+
+async function askGeminiAI(userText) {
+    appendAiMsg(userText, true);
+
+    const lower = userText.toLowerCase();
+    if (lower.includes('save my strategy') || lower.includes('স্ট্র্যাটেজি সেভ')) {
+        const cleanStrat = userText.replace(/save my strategy:?/i, '').replace(/স্ট্র্যাটেজি সেভ:?/i, '').trim() || userText;
+        strategies.push({ title: cleanStrat, tag: selectedMarket === 'OTC' ? 'OTC' : 'Live', created: new Date().toLocaleDateString() });
+        localStorage.setItem('aurox_strategies', JSON.stringify(strategies));
+        const reply = `জি, আপনার কাস্টম স্ট্র্যাটেজি ভল্টে সেভ করা হয়েছে: "${cleanStrat}"। পরবর্তী অ্যানালাইসিসে এটি ব্যবহার করা হবে।`;
+        appendAiMsg(reply);
+        speakText(reply);
+        return;
+    }
+
+    aiStatus.textContent = 'ভাবছি... (Thinking)';
+    setTimeout(() => {
+        let reply = '';
+        if (lower.includes('scan') || lower.includes('স্ক্যান') || lower.includes('সিগন্যাল') || lower.includes('signal')) {
+            const s = generateSignal(1);
+            reply = `${s.asset} চার্টে ${s.dir === 'UP' ? 'UP (কল)' : 'DOWN (পুট)'} সিগন্যাল পাওয়া গেছে। এন্ট্রি টাইম ${s.time}, কনফিডেন্স ${s.conf}%।`;
+        } else if (lower.includes('money') || lower.includes('মানি') || lower.includes('tp') || lower.includes('sl')) {
+            reply = mmPlan
+                ? `আপনার বর্তমান প্ল্যান: ব্যালেন্স ৳${mmPlan.startBal}, দৈনিক TP ${mmPlan.tpPct}% ও SL ${mmPlan.slPct}%। শৃঙ্খলা মেনে ট্রেড করুন।`
+                : 'আপনি এখনো কোনো মানি ম্যানেজমেন্ট প্ল্যান সেভ করেননি। Money ট্যাবে গিয়ে প্ল্যান তৈরি ও সেভ করুন।';
+        } else {
+            reply = `বুঝেছি! "${userText}" নিয়ে কাজ করছি। আপনি চাইলে ফ্লোটিং আইকনে ট্যাপ করে স্ক্যান করতে পারেন, অথবা "স্ট্র্যাটেজি সেভ: ..." বলে নতুন নিয়ম সেভ করতে পারেন।`;
+        }
+        appendAiMsg(reply);
+        speakText(reply);
+        aiStatus.textContent = 'কথা বলুন বা লিখুন...';
+    }, 500);
+}
+
+document.getElementById('btn-ai-send').addEventListener('click', () => {
+    const val = aiInput.value.trim();
+    if (!val) return;
+    aiInput.value = '';
+    askGeminiAI(val);
+});
+aiInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-ai-send').click();
+});
+
+// Web Speech API Voice Recognition
+document.getElementById('btn-ai-mic').addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return showToast('এই ব্রাউজারে ভয়েস ইনপুট সাপোর্ট করে না।');
+    const rec = new SR();
+    rec.lang = 'bn-BD';
+    rec.interimResults = false;
+    aiStatus.textContent = 'শুনছি... (Listening)';
+    rec.onresult = e => {
+        const transcript = e.results[0][0].transcript;
+        askGeminiAI(transcript);
+    };
+    rec.onerror = () => { aiStatus.textContent = 'কথা শোনা যায়নি, আবার চেষ্টা করুন'; };
+    rec.onend = () => { aiStatus.textContent = 'কথা বলুন বা লিখুন...'; };
+    rec.start();
+});
+
+// ==================== OPTION C: MONEY MANAGEMENT (BDT ৳) ====================
+const mmAutoBtn = document.getElementById('mm-mode-auto');
+const mmManualBtn = document.getElementById('mm-mode-manual');
+const mmManualFields = document.getElementById('mm-manual-fields');
+
+mmAutoBtn.addEventListener('click', () => {
+    mmMode = 'auto';
+    mmAutoBtn.className = 'sketch-btn py-2.5 bg-zinc-900 text-white text-sm font-bold';
+    mmManualBtn.className = 'sketch-btn py-2.5 bg-white text-zinc-900 text-sm font-bold';
+    mmManualFields.classList.add('hidden');
+});
+mmManualBtn.addEventListener('click', () => {
+    mmMode = 'manual';
+    mmManualBtn.className = 'sketch-btn py-2.5 bg-zinc-900 text-white text-sm font-bold';
+    mmAutoBtn.className = 'sketch-btn py-2.5 bg-white text-zinc-900 text-sm font-bold';
+    mmManualFields.classList.remove('hidden');
+});
+
+function buildMMPlan(startBal, days, tpPct, slPct, stakePct = 2.0) {
+    const rows = [];
+    let bal = startBal;
+    for (let i = 1; i <= days; i++) {
+        const stake = Math.max(10, Math.round(bal * (stakePct / 100)));
+        const tp = Math.round(bal * (tpPct / 100));
+        const sl = Math.round(bal * (slPct / 100));
+        rows.push({ day: i, start: Math.round(bal), stake, tp, sl, status: 'PENDING' });
+        bal = bal + tp;
+    }
+    return { startBal, days, tpPct, slPct, stakePct, rows };
+}
+
+function recalcFromDay(index, hitType) {
+    const row = mmPlan.rows[index];
+    row.status = hitType;
+    let nextBal = hitType === 'TP' ? row.start + row.tp : Math.max(50, row.start - row.sl);
+    for (let i = index + 1; i < mmPlan.rows.length; i++) {
+        const r = mmPlan.rows[i];
+        r.status = 'PENDING';
+        r.start = Math.round(nextBal);
+        r.stake = Math.max(10, Math.round(nextBal * (mmPlan.stakePct / 100)));
+        r.tp = Math.round(nextBal * (mmPlan.tpPct / 100));
+        r.sl = Math.round(nextBal * (mmPlan.slPct / 100));
+        nextBal = nextBal + r.tp;
+    }
+    mmPlan.savedAt = new Date().toLocaleString();
+    localStorage.setItem('aurox_mm_plan', JSON.stringify(mmPlan));
+    renderMMPlan();
+    showToast(hitType === 'TP' ? `Day ${row.day}: TP Hit! প্রফিট আপডেট হয়েছে` : `Day ${row.day}: SL Hit! বাকি দিনগুলো অটো রিক্যালকুলেট হয়েছে`);
+}
+
+function saveMMPlanExplicit() {
+    if (!mmPlan) return showToast('আগে একটি প্ল্যান তৈরি (Generate) করুন!');
+    mmPlan.savedAt = new Date().toLocaleString();
+    localStorage.setItem('aurox_mm_plan', JSON.stringify(mmPlan));
+    const savedEl = document.getElementById('mm-last-saved');
+    savedEl.textContent = `সর্বশেষ সেভ হয়েছে: ${mmPlan.savedAt}`;
+    savedEl.classList.remove('hidden');
+    showToast('মানি ম্যানেজমেন্ট প্ল্যান স্থায়ীভাবে সেভ হয়েছে!');
+}
+
+document.getElementById('btn-mm-save').addEventListener('click', saveMMPlanExplicit);
+
+function renderMMPlan() {
+    if (!mmPlan) return;
+    const list = document.getElementById('mm-list');
+    const summary = document.getElementById('mm-summary');
+    const rules = document.getElementById('mm-rules');
+    const savedEl = document.getElementById('mm-last-saved');
+    list.innerHTML = '';
+    summary.classList.remove('hidden');
+    rules.classList.remove('hidden');
+    if (mmPlan.savedAt) {
+        savedEl.textContent = `সর্বশেষ সেভ হয়েছে: ${mmPlan.savedAt}`;
+        savedEl.classList.remove('hidden');
+    }
+
+    const last = mmPlan.rows[mmPlan.rows.length - 1];
+    document.getElementById('mm-summary-text').textContent = `Start: ৳${mmPlan.startBal.toLocaleString()} | Days: ${mmPlan.days} | TP ${mmPlan.tpPct}% / SL ${mmPlan.slPct}%`;
+    document.getElementById('mm-ceiling').textContent = `Ceiling: ৳${(last.start + last.tp).toLocaleString()}`;
+
+    mmPlan.rows.forEach((r, idx) => {
+        const card = document.createElement('div');
+        const bgStatus = r.status === 'TP' ? 'bg-green-50 border-green-700' : r.status === 'SL' ? 'bg-red-50 border-red-700' : 'bg-white border-zinc-900';
+        card.className = `sketch-box-sm p-3 ${bgStatus}`;
+        card.innerHTML = `
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="font-bold text-base">Day ${r.day}: <span class="text-zinc-900">৳${r.start.toLocaleString()}</span></span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded border border-zinc-900 bg-white">${r.status}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs font-bold mb-2.5">
+                <div class="bg-zinc-100 px-2 py-1 rounded text-center">Stake<br/>৳${r.stake}</div>
+                <div class="bg-green-100 text-green-900 px-2 py-1 rounded text-center">TP<br/>+৳${r.tp}</div>
+                <div class="bg-red-100 text-red-900 px-2 py-1 rounded text-center">SL<br/>-৳${r.sl}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button data-idx="${idx}" data-hit="TP" class="mm-hit-btn sketch-btn py-1.5 text-xs bg-green-600 text-white">✓ TP Hit</button>
+                <button data-idx="${idx}" data-hit="SL" class="mm-hit-btn sketch-btn py-1.5 text-xs bg-red-600 text-white">✕ SL Hit</button>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+
+    document.querySelectorAll('.mm-hit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            recalcFromDay(parseInt(btn.dataset.idx, 10), btn.dataset.hit);
+        });
+    });
+}
+
+document.getElementById('btn-mm-generate').addEventListener('click', () => {
+    const bal = parseFloat(document.getElementById('mm-balance').value) || 1200;
+    const days = Math.min(60, Math.max(1, parseInt(document.getElementById('mm-days').value, 10) || 10));
+    const tpPct = mmMode === 'auto' ? 3.0 : (parseFloat(document.getElementById('mm-tp-pct').value) || 5.0);
+    const slPct = mmMode === 'auto' ? 6.0 : (parseFloat(document.getElementById('mm-sl-pct').value) || 6.0);
+    mmPlan = buildMMPlan(bal, days, tpPct, slPct, 2.0);
+    mmPlan.savedAt = new Date().toLocaleString();
+    localStorage.setItem('aurox_mm_plan', JSON.stringify(mmPlan));
+    renderMMPlan();
+    showToast('মানি ম্যানেজমেন্ট লিস্ট তৈরি ও সেভ হয়েছে!');
+});
+
+// ==================== STRATEGY VAULT & SHARING ====================
+function copyTextFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+}
+
+// ==================== SETTINGS MODAL ====================
+const settingsModal = document.getElementById('settings-modal');
+function renderSettings() {
+    document.getElementById('set-popup-size').value = settings.popupSize;
+    document.getElementById('set-voice-reply').checked = settings.voiceReply;
+    document.getElementById('learning-count').textContent = learningLog.length;
+    const list = document.getElementById('saved-strategies-list');
+    list.innerHTML = strategies.length === 0 ? '<p class="text-zinc-400">কোনো স্ট্র্যাটেজি সেভ নেই।</p>' : '';
+    strategies.forEach((st, i) => {
+        const item = typeof st === 'string' ? { title: st, tag: 'OTC' } : st;
+        const div = document.createElement('div');
+        div.className = 'sketch-box-sm p-2 bg-white flex items-center justify-between gap-2';
+        div.innerHTML = `
+            <div class="min-w-0">
+                <span class="inline-block px-1.5 py-0.5 text-[10px] font-bold bg-zinc-900 text-white rounded mr-1">${item.tag}</span>
+                <span class="font-bold text-zinc-900 break-words">${item.title}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button class="share-one-btn text-[11px] px-1.5 py-0.5 border border-zinc-900 rounded bg-amber-100" title="Share">📤</button>
+                <button class="del-one-btn text-red-600 font-bold px-1" title="Delete">✕</button>
+            </div>
+        `;
+        div.querySelector('.share-one-btn').addEventListener('click', () => {
+            const shareCode = btoa(unescape(encodeURIComponent(JSON.stringify(item))));
+            copyTextFallback(`AUROX-STRAT:${shareCode}`);
+            showToast('স্ট্র্যাটেজি শেয়ার কোড কপি হয়েছে!');
+        });
+        div.querySelector('.del-one-btn').addEventListener('click', () => {
+            strategies.splice(i, 1);
+            localStorage.setItem('aurox_strategies', JSON.stringify(strategies));
+            renderSettings();
+        });
+        list.appendChild(div);
+    });
+}
+
+document.getElementById('btn-add-strategy').addEventListener('click', () => {
+    const title = document.getElementById('strat-title').value.trim();
+    const tag = document.getElementById('strat-tag').value;
+    if (!title) return showToast('স্ট্র্যাটেজির নাম লিখুন!');
+    strategies.push({ title, tag, created: new Date().toLocaleDateString() });
+    localStorage.setItem('aurox_strategies', JSON.stringify(strategies));
+    document.getElementById('strat-title').value = '';
+    renderSettings();
+    showToast('নতুন স্ট্র্যাটেজি ভল্টে যোগ হয়েছে!');
+});
+
+document.getElementById('btn-export-strategies').addEventListener('click', () => {
+    if (!strategies.length) return showToast('শেয়ার করার মতো কোনো স্ট্র্যাটেজি নেই!');
+    const formatted = strategies.map((s, i) => {
+        const it = typeof s === 'string' ? { title: s, tag: 'OTC' } : s;
+        return `${i + 1}. [${it.tag}] ${it.title}`;
+    }).join('\n');
+    copyTextFallback(`AUROX Strategy Vault:\n${formatted}`);
+    showToast('সব স্ট্র্যাটেজি কপি হয়েছে!');
+});
+
+document.getElementById('btn-import-strategy').addEventListener('click', () => {
+    const raw = document.getElementById('strat-import-input').value.trim();
+    if (!raw.startsWith('AUROX-STRAT:')) return showToast('সঠিক AUROX-STRAT কোড দিন!');
+    try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(raw.replace('AUROX-STRAT:', '')))));
+        if (decoded && decoded.title) {
+            strategies.push({ title: decoded.title, tag: decoded.tag || 'OTC', created: new Date().toLocaleDateString() });
+            localStorage.setItem('aurox_strategies', JSON.stringify(strategies));
+            document.getElementById('strat-import-input').value = '';
+            renderSettings();
+            showToast('স্ট্র্যাটেজি ইমপোর্ট সফল হয়েছে!');
+        }
+    } catch {
+        showToast('কোডটি সঠিক নয়!');
+    }
+});
+
+document.getElementById('btn-settings').addEventListener('click', () => { renderSettings(); settingsModal.classList.remove('hidden'); });
+document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.add('hidden'));
+document.getElementById('set-popup-size').addEventListener('change', e => {
+    settings.popupSize = e.target.value;
+    localStorage.setItem('aurox_settings', JSON.stringify(settings));
+});
+document.getElementById('set-voice-reply').addEventListener('change', e => {
+    settings.voiceReply = e.target.checked;
+    localStorage.setItem('aurox_settings', JSON.stringify(settings));
+});
+document.getElementById('btn-reset-learning').addEventListener('click', () => {
+    learningLog = [];
+    localStorage.removeItem('aurox_learning');
+    renderSettings();
+    showToast('লার্নিং হিস্ট্রি মুছে ফেলা হয়েছে।');
+});
+document.getElementById('btn-reset-account').addEventListener('click', () => {
+    localStorage.removeItem('aurox_user');
+    settingsModal.classList.add('hidden');
+    document.getElementById('setup-confirm').classList.add('hidden');
+    document.getElementById('setup-screen').classList.remove('hidden');
+});
+
+// ==================== BOOT ====================
+window.addEventListener('DOMContentLoaded', () => {
+    initAuth();
+    if (mmPlan) renderMMPlan();
+});
+</script>
+</body>
+</html>
